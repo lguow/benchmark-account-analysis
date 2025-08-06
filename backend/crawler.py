@@ -72,7 +72,7 @@ class Crawler:
         num = 0
         while True:
             # last_height = browser.execute_script("return document.body.scrollHeight")
-            last_li = "document.querySelector('[data-e2e=\"scroll-list\"]').querySelectorAll('li')[document.querySelector('[data-e2e=\"scroll-list\"]').querySelectorAll('li').length-1]"
+            last_li = "document.querySelector('[data-e2e=\"scroll-list\"]').querySelectorAll('li')[document.querySelector('[data-e2e=\"scroll-list\"]').querySelectorAll('li').length-1].scrollIntoView({behavior: 'smooth', block: 'end'})"
             # 滚动到当前页面底部
             browser.execute_script(last_li)
             num += 1
@@ -102,7 +102,7 @@ class Crawler:
             ).text
 
             # 3. 提取标题 - 不使用类名，改用结构定位
-            title = video_card.find_element(By.TAG_NAME,'p').text
+            title = video_card.find_elements(By.TAG_NAME, "p")[1].text
             # [2025-08-07 00:51:29,072] INFO in crawler: 视频链接: https://www.douyin.comhttps://www.douyin.com/video/7494258231431253287
             # [2025-08-07 00:51:29,073] INFO in crawler: 获赞数: 954
             # [2025-08-07 00:51:29,073] INFO in crawler: 标题:
