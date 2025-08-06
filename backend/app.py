@@ -1,0 +1,121 @@
+from flask import Flask, request, jsonify
+from flask_cors import CORS
+import os
+from dotenv import load_dotenv
+from database import Database
+from crawler import Crawler
+from ai_analyzer import AIAnalyzer
+
+load_dotenv()
+
+app = Flask(__name__)
+CORS(app)
+
+db = Database()
+crawler = Crawler() 
+# ai_analyzer = AIAnalyzer()
+
+@app.route('/api/accounts', methods=['GET'])
+# 查询对标账号列表，支持多条件筛选
+# 返回JSON格式的账号数据或错误信息
+def get_accounts():
+    try:
+        platform = request.args.get('platform')
+        nickname = request.args.get('nickname')
+        min_followers = request.args.get('min_followers')
+        update_frequency = request.args.get('update_frequency')
+        collect_date = request.args.get('collect_date')
+        
+        accounts = db.get_accounts(platform, nickname, min_followers, update_frequency, collect_date)
+        return jsonify({'success': True, 'data': accounts})
+    except Exception as e:
+        app.logger.error(f"Error in get_accounts: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/accounts', methods=['POST'])
+# 新增对标账号，接收平台和主页链接，支持自动采集
+# 返回新增账号ID或错误信息
+def add_account():
+    try:
+        data = request.json
+        platform = data.get('platform')
+        homepage_url = data.get('homepage_url')
+        
+        if not platform or not homepage_url:
+            return jsonify({'success': False, 'error': '平台类型和主页链接不能为空'}), 400
+        
+        account_id = db.add_account(platform, homepage_url)
+        
+        # 如果请求包含自动采集，则执行采集
+        if data.get('auto_collect', False):
+            crawler.collect_account_data(account_id)
+        return jsonify({'success': True, 'data': {'id': account_id}})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/accounts/<int:account_id>', methods=['GET'])
+# 查询单个对标账号信息，返回详细数据或错误
+def get_account(account_id):
+    try:
+        account = db.get_account(account_id)
+        if not account:
+            return jsonify({'success': False, 'error': '账号不存在'}), 404
+        return jsonify({'success': True, 'data': account})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/accounts/<int:account_id>', methods=['PUT'])
+# 编辑对标账号信息，支持部分字段更新
+# 返回操作成功或错误信息
+def update_account(account_id):
+    try:
+        data = request.json
+        db.update_account(account_id, data)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/accounts/<int:account_id>', methods=['DELETE'])
+# 删除对标账号及其关联内容
+# 返回操作成功或错误信息
+def delete_account(account_id):
+    try:
+        db.delete_account(account_id)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/accounts/<int:account_id>/contents', methods=['GET'])
+# 查询指定账号的内容详情列表
+# 返回内容数据或错误信息
+def get_account_contents(account_id):
+    try:
+        contents = db.get_account_contents(account_id)
+        return jsonify({'success': True, 'data': contents})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/collect/<int:account_id>', methods=['POST'])
+# 手动触发指定账号的数据采集
+# 返回操作成功或错误信息
+def collect_account_data(account_id):
+    try:
+        crawler.collect_account_data(account_id,app.logger)
+        return jsonify({'success': True})
+    except Exception as e:
+        app.logger.error(f"Error in collect_account_data: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/analyze/<int:content_id>', methods=['POST'])
+# 使用AI分析指定内容
+# 返回操作成功或错误信息
+def analyze_content(content_id):
+    try:
+        # ai_analyzer.analyze_content(content_id)
+        pass
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+if __name__ == '__main__':
+    app.run(debug=True, host='0.0.0.0', port=5000)

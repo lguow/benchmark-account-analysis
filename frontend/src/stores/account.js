@@ -1,0 +1,132 @@
+import { defineStore } from 'pinia'
+import axios from 'axios'
+import { ElMessage } from 'element-plus'
+
+export const useAccountStore = defineStore('account', {
+  state: () => ({
+    accounts: [],
+    loading: false,
+    currentAccount: null,
+    contents: []
+  }),
+
+  actions: {
+    async fetchAccounts(params = {}) {
+      this.loading = true
+      try {
+        const { data, status } = await axios.get('/api/accounts', { params })
+        if (data.success && status === 200) {
+          this.accounts = data.data
+        }
+      } catch (error) {
+        console.error('获取账号列表失败:', error)
+        ElMessage.error('获取账号列表失败')
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async addAccount(accountData) {
+      try {
+        const { data, status } = await axios.post('/api/accounts', accountData)
+        if (data.success && status === 200) {
+          ElMessage.success('添加账号成功')
+          await this.fetchAccounts()
+          return true
+        }
+      } catch (error) {
+        console.error('添加账号失败:', error)
+        ElMessage.error('添加账号失败')
+        return false
+      }
+    },
+
+    async updateAccount(id, data) {
+      try {
+        const { data: res, status } = await axios.put(`/api/accounts/${id}`, data)
+        if (res.success && status === 200) {
+          ElMessage.success('更新账号成功')
+          await this.fetchAccounts()
+          return true
+        }
+      } catch (error) {
+        console.error('更新账号失败:', error)
+        ElMessage.error('更新账号失败')
+        return false
+      }
+    },
+
+    async deleteAccount(id) {
+      try {
+        const { data, status } = await axios.delete(`/api/accounts/${id}`)
+        if (data.success && status === 200) {
+          ElMessage.success('删除账号成功')
+          await this.fetchAccounts()
+          return true
+        }
+      } catch (error) {
+        console.error('删除账号失败:', error)
+        ElMessage.error('删除账号失败')
+        return false
+      }
+    },
+
+    async fetchAccountDetail(id) {
+      try {
+        const { data, status } = await axios.get(`/api/accounts/${id}`)
+        if (data.success && status === 200) {
+          this.currentAccount = data.data
+          return data.data
+        }
+      } catch (error) {
+        console.error('获取账号详情失败:', error)
+        ElMessage.error('获取账号详情失败')
+        return null
+      }
+    },
+
+    async fetchAccountContents(id) {
+      try {
+        const { data, status } = await axios.get(`/api/accounts/${id}/contents`)
+        if (data.success && status === 200) {
+          this.contents = data.data
+          return data.data
+        }
+      } catch (error) {
+        console.error('获取内容列表失败:', error)
+        ElMessage.error('获取内容列表失败')
+        return []
+      }
+    },
+
+    async collectAccountData(id) {
+      try {
+        const { data, status } = await axios.post(`/api/collect/${id}`)
+        if (data.success && status === 200) {
+          ElMessage.success('数据采集成功')
+          // await this.fetchAccountDetail(id)
+          // await this.fetchAccountContents(id)
+          return true
+        }
+      } catch (error) {
+        console.error('数据采集失败:', error)
+        ElMessage.error('数据采集失败')
+        return false
+      }
+    },
+
+    async analyzeContent(contentId) {
+      try {
+        const { data, status } = await axios.post(`/api/analyze/${contentId}`)
+        if (data.success && status === 200) {
+          ElMessage.success('AI分析成功')
+          return true
+        }
+      } catch (error) {
+        console.error('AI分析失败:', error)
+        ElMessage.error('AI分析失败')
+        return false
+      }
+    }
+  }
+})

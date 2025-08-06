@@ -1,0 +1,237 @@
+import pymysql
+import os
+from datetime import datetime
+from dotenv import load_dotenv
+from dbutils.pooled_db import PooledDB
+
+load_dotenv()
+
+class Database:
+    # 类级别的连接池对象
+    _connection_pool = None
+    
+    def __init__(self):
+        # 初始化连接池（如果尚未创建）
+        if Database._connection_pool is None:
+            Database._initialize_pool()
+        self.connection = Database._connection_pool.connection()
+        self.init_tables()
+    
+    @classmethod
+    def _initialize_pool(cls):
+        """初始化数据库连接池"""
+        cls._connection_pool = PooledDB(
+            creator=pymysql,
+            maxconnections=10,  # 连接池最大连接数
+            mincached=2,        # 初始空闲连接数
+            blocking=True,      # 连接池满时阻塞等待
+            host=os.getenv('DB_HOST', 'localhost'),
+            user=os.getenv('DB_USER', 'root'),
+            password=os.getenv('DB_PASSWORD', 'root'),
+            database=os.getenv('DB_NAME', 'benchmark_analysis'),
+            charset='utf8mb4',
+            cursorclass=pymysql.cursors.DictCursor
+        )
+    
+    def _reconnect(self):
+        """重新获取数据库连接"""
+        if self.connection:
+            self.connection.close()
+        self.connection = Database._connection_pool.connection()
+    
+    def init_tables(self):
+        """初始化数据库表，创建对标账号表和内容详情表"""
+        try:
+            with self.connection.cursor() as cursor:
+                # 创建对标账号表
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS benchmark_accounts (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        platform VARCHAR(50) NOT NULL COMMENT '平台类型',
+                        homepage_url VARCHAR(500) NOT NULL COMMENT '主页链接',
+                        nickname VARCHAR(100) COMMENT '昵称',
+                        followers_count INT DEFAULT 0 COMMENT '粉丝数',
+                        likes_count INT DEFAULT 0 COMMENT '获赞数',
+                        account_id VARCHAR(100) COMMENT '账号ID',
+                        description TEXT COMMENT '简介',
+                        works_count INT DEFAULT 0 COMMENT '作品数',
+                        update_frequency VARCHAR(50) COMMENT '更新频率',
+                        collect_date DATE COMMENT '采集日期',
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对标账号表'
+                """)
+                
+                # 创建内容详情表
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS content_details (
+                        id INT AUTO_INCREMENT PRIMARY KEY,
+                        account_id INT NOT NULL COMMENT '账号ID',
+                        content_url VARCHAR(500) COMMENT '内容页链接',
+                        title VARCHAR(200) COMMENT '标题',
+                        content_text TEXT COMMENT '文案',
+                        likes_count INT DEFAULT 0 COMMENT '点赞数',
+                        comments_count INT DEFAULT 0 COMMENT '评论数',
+                        collects_count INT DEFAULT 0 COMMENT '收藏数',
+                        shares_count INT DEFAULT 0 COMMENT '转发数',
+                        publish_time DATETIME COMMENT '发布时间',
+                        viral_reason_analysis TEXT COMMENT '爆款原因分析',
+                        is_analysis BOOLEAN DEFAULT FALSE COMMENT '是否已AI分析',
+                        collect_date DATE COMMENT '采集日期',
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                        FOREIGN KEY (account_id) REFERENCES benchmark_accounts(id) ON DELETE CASCADE
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='内容详情表'
+                """)
+                
+                self.connection.commit()
+        except pymysql.err.OperationalError as e:
+            if e.args[0] in (2006, 2013):  # 连接断开错误码
+                self._reconnect()
+                self.init_tables()  # 重试初始化
+    
+    def _execute_query(self, sql, params=None):
+        """执行查询并处理连接异常"""
+        with self.connection.cursor() as cursor:
+            try:
+                cursor.execute(sql, params or ())
+                return cursor
+            except pymysql.err.OperationalError as e:
+                if e.args[0] in (2006, 2013):  # 连接断开错误码
+                    self._reconnect()
+                    return self._execute_query(sql, params)  # 重试查询
+                raise
+    
+    def add_account(self, platform, homepage_url):
+        """新增对标账号，插入平台和主页链接"""
+        with self.connection.cursor() as cursor:
+            sql = """
+                INSERT INTO benchmark_accounts (platform, homepage_url)
+                VALUES (%s, %s)
+            """
+            cursor.execute(sql, (platform, homepage_url))
+            self.connection.commit()
+            return cursor.lastrowid
+    
+    def get_accounts(self, platform=None, nickname=None, min_followers=None, update_frequency=None, collect_date=None):
+        """查询对标账号列表，支持多条件筛选"""
+        sql = "SELECT * FROM benchmark_accounts WHERE 1=1"
+        params = []
+        
+        if platform:
+            sql += " AND platform = %s"
+            params.append(platform)
+        
+        if nickname:
+            sql += " AND nickname LIKE %s"
+            params.append(f"%{nickname}%")
+        
+        if min_followers:
+            sql += " AND followers_count >= %s"
+            params.append(int(min_followers))
+        
+        if update_frequency:
+            sql += " AND update_frequency = %s"
+            params.append(update_frequency)
+        
+        if collect_date:
+            sql += " AND collect_date = %s"
+            params.append(collect_date)
+        
+        sql += " ORDER BY created_at DESC"
+        
+        cursor = self._execute_query(sql, params)
+        return cursor.fetchall()
+    
+    def get_account(self, account_id):
+        """查询单个对标账号，返回详细信息"""
+        sql = "SELECT * FROM benchmark_accounts WHERE id = %s"
+        cursor = self._execute_query(sql, (account_id,))
+        return cursor.fetchone()
+    
+    def update_account(self, account_id, data):
+        """更新对标账号信息，支持部分字段更新"""
+        with self.connection.cursor() as cursor:
+            fields = []
+            params = []
+            
+            for key, value in data.items():
+                if key in ['platform', 'homepage_url', 'nickname', 'followers_count', 
+                          'likes_count', 'account_id', 'description', 'works_count', 
+                          'update_frequency', 'collect_date']:
+                    fields.append(f"{key} = %s")
+                    params.append(value)
+            
+            if fields:
+                sql = f"UPDATE benchmark_accounts SET {', '.join(fields)} WHERE id = %s"
+                params.append(account_id)
+                cursor.execute(sql, params)
+                self.connection.commit()
+    
+    def delete_account(self, account_id):
+        """删除对标账号及其关联内容"""
+        with self.connection.cursor() as cursor:
+            sql = "DELETE FROM benchmark_accounts WHERE id = %s"
+            cursor.execute(sql, (account_id,))
+            self.connection.commit()
+    
+    def get_account_contents(self, account_id):
+        """获取指定账号的所有内容详情，按创建时间倒序"""
+        sql = "SELECT * FROM content_details WHERE account_id = %s ORDER BY created_at DESC"
+        cursor = self._execute_query(sql, (account_id,))
+        return cursor.fetchall()
+    
+    def add_content(self, account_id, content_data):
+        """新增内容详情，插入内容相关字段"""
+        with self.connection.cursor() as cursor:
+            sql = """
+                INSERT INTO content_details (
+                    account_id, content_url, title, content_text, likes_count,
+                    comments_count, collects_count, shares_count, publish_time,
+                    collect_date
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            cursor.execute(sql, (
+                account_id,
+                content_data.get('content_url'),
+                content_data.get('title'),
+                content_data.get('content_text'),
+                content_data.get('likes_count', 0),
+                content_data.get('comments_count', 0),
+                content_data.get('collects_count', 0),
+                content_data.get('shares_count', 0),
+                content_data.get('publish_time'),
+                datetime.now().date()
+            ))
+            self.connection.commit()
+            return cursor.lastrowid
+    
+    def update_content(self, content_id, data):
+        """更新内容详情，支持部分字段更新"""
+        with self.connection.cursor() as cursor:
+            fields = []
+            params = []
+            
+            for key, value in data.items():
+                if key in ['content_url', 'title', 'content_text', 'likes_count',
+                          'comments_count', 'collects_count', 'shares_count',
+                          'publish_time', 'viral_reason_analysis', 'is_analysis']:
+                    fields.append(f"{key} = %s")
+                    params.append(value)
+            
+            if fields:
+                sql = f"UPDATE content_details SET {', '.join(fields)} WHERE id = %s"
+                params.append(content_id)
+                cursor.execute(sql, params)
+                self.connection.commit()
+    
+    def get_content(self, content_id):
+        """获取单个内容详情，返回详细信息"""
+        sql = "SELECT * FROM content_details WHERE id = %s"
+        cursor = self._execute_query(sql, (content_id,))
+        return cursor.fetchone()
+    
+    def __del__(self):
+        """归还连接到连接池"""
+        if hasattr(self, 'connection') and self.connection:
+            self.connection.close()
