@@ -8,8 +8,8 @@
         <div class="card-header">
           <span>账号详情</span>
           <div class="top-bar">
-            <el-button type="primary" @click="collectData">执行采集</el-button>
-            <el-button @click="$router.go(-1)">返回</el-button>
+            <!-- <el-button type="primary" @click="collectData">执行采集</el-button> -->
+            <el-button type="primary" @click="$router.go(-1)">返回</el-button>
           </div>
         </div>
       </template>
@@ -20,22 +20,22 @@
         </el-descriptions-item>
         <el-descriptions-item label="昵称" min-width="120px">{{
           accountStore.currentAccount.nickname || '未采集'
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="粉丝数" min-width="120px">{{
-          accountStore.currentAccount.followers_count || '未采集'
-        }}</el-descriptions-item>
+          addWan(accountStore.currentAccount.followers_count) || '未采集'
+          }}</el-descriptions-item>
         <el-descriptions-item label="获赞数" min-width="120px">{{
-          accountStore.currentAccount.likes_count || '未采集'
-        }}</el-descriptions-item>
+          addWan(accountStore.currentAccount.likes_count) || '未采集'
+          }}</el-descriptions-item>
         <el-descriptions-item label="作品数" min-width="120px">{{
           accountStore.currentAccount.works_count || '未采集'
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="更新频率" min-width="120px">{{
           accountStore.currentAccount.update_frequency || '未采集'
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="采集日期" min-width="120px">{{
-          accountStore.currentAccount.collect_date || '未采集'
-        }}</el-descriptions-item>
+          formatDate(accountStore.currentAccount.collect_date) || '未采集'
+          }}</el-descriptions-item>
         <el-descriptions-item label="主页链接" min-width="120px">
           <el-link :href="accountStore.currentAccount.homepage_url" target="_blank" type="primary">
             {{ accountStore.currentAccount.homepage_url }}
@@ -52,11 +52,17 @@
       <template #header>
         <div class="card-header">
           <span>内容详情列表</span>
-          <el-button type="success" @click="batchAnalyze">批量AI分析</el-button>
+          <div>
+            <el-button type="success" @click="batchCollectContent">批量采集</el-button>
+            <el-button type="danger" @click="batchAnalyze">批量AI分析</el-button>
+            <!-- <el-button type="danger" @click="batchRewrite">批量AI仿写</el-button> -->
+          </div>
         </div>
       </template>
 
       <el-table :data="accountStore.contents" border>
+        <el-table-column type="selection" width="55" />
+        <el-table-column prop="id" label="ID" width="60" />
         <el-table-column prop="title" label="标题" width="200" show-overflow-tooltip />
         <el-table-column prop="content_text" label="文案" show-overflow-tooltip />
         <el-table-column prop="likes_count" label="点赞数" width="100" sortable />
@@ -64,50 +70,49 @@
         <el-table-column prop="collects_count" label="收藏数" width="100" sortable />
         <el-table-column prop="shares_count" label="转发数" width="100" sortable />
         <el-table-column prop="publish_time" label="发布时间" width="150" sortable />
-        <el-table-column prop="is_analysis" label="是否已AI分析" width="110">
+        <!-- 爆款原因分析 -->
+        <el-table-column prop="viral_reason_analysis" label="爆款原因分析" width="200" show-overflow-tooltip />
+        <!-- <el-table-column prop="is_analysis" label="是否已AI分析" width="110">
           <template #default="{ row }">
             <el-tag :type="row.is_analysis ? 'success' : 'warning'">
-              {{ row.is_analysis ? '已AI分析' : '未AI分析' }}
+              {{ row.is_analysis ? '已分析' : '未分析' }}
             </el-tag>
           </template>
-        </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right">
+        </el-table-column> -->
+        <el-table-column label="操作" width="330" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="viewContentDetail(row)"
-              >查看详情</el-button
-            >
+            <el-button type="primary" size="small" @click="viewContentDetail(row)">查看</el-button>
+            <el-button type="success" size="small" @click="collectContent(row.id)">采集</el-button>
+            <el-button type="danger" size="small" @click="viewAnalysis(row)">AI分析</el-button>
+            <!-- <el-button type="danger" size="small" @click="viewRewrite(row)">AI仿写</el-button> -->
             <el-button type="warning" size="small" @click="editContent(row)">编辑</el-button>
-            <el-button type="danger" size="small" @click="deleteContent(row.id)">删除</el-button>
+            <el-button type="default" size="small" @click="deleteContent(row.id)">删除</el-button>
+
           </template>
         </el-table-column>
       </el-table>
     </el-card>
 
     <!-- 内容详情对话框 -->
-    <el-dialog v-model="contentDialogVisible" title="内容详情" width="800px">
+    <el-dialog v-model="contentDialogVisible" title="内容详情" width="1600px">
       <el-descriptions :column="1" border v-if="currentContent">
         <el-descriptions-item label="标题">{{ currentContent.title }}</el-descriptions-item>
         <el-descriptions-item label="文案">{{ currentContent.content_text }}</el-descriptions-item>
         <el-descriptions-item label="点赞数">{{ currentContent.likes_count }}</el-descriptions-item>
         <el-descriptions-item label="评论数">{{
           currentContent.comments_count
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="收藏数">{{
           currentContent.collects_count
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="转发数">{{
           currentContent.shares_count
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="发布时间">{{
           currentContent.publish_time
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="内容链接">
-          <el-link
-            :href="currentContent.content_url"
-            target="_blank"
-            type="primary"
-            v-if="currentContent.content_url"
-          >
+          <el-link :href="currentContent.content_url" target="_blank" type="primary" v-if="currentContent.content_url">
             {{ currentContent.content_url }}
           </el-link>
           <span v-else>无链接</span>
@@ -126,7 +131,7 @@
     </el-dialog>
 
     <!-- 编辑内容对话框 -->
-    <el-dialog v-model="editDialogVisible" title="编辑内容" width="600px">
+    <el-dialog v-model="editDialogVisible" title="编辑内容" width="1600px">
       <el-form :model="editForm" :rules="editRules" ref="editFormRef" label-width="100px">
         <el-form-item label="标题" prop="title">
           <el-input v-model="editForm.title" />
@@ -160,9 +165,10 @@
 
 <script>
 import { ref, reactive, onMounted } from 'vue'
-import { useRoute } from 'vue-router'
+// import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAccountStore } from '../stores/account'
+import { formatDate, addWan } from '@/utils/index'
 
 export default {
   name: 'AccountDetail',
@@ -173,7 +179,7 @@ export default {
     },
   },
   setup(props) {
-    const route = useRoute()
+    // const route = useRoute()
     const accountStore = useAccountStore()
     const editFormRef = ref()
 
@@ -231,6 +237,7 @@ export default {
 
     // 删除内容
     const deleteContent = async (id) => {
+      console.log("🚀 ~ deleteContent ~ id:", id)
       try {
         await ElMessageBox.confirm('确定要删除这个内容吗？', '提示', {
           confirmButtonText: '确定',
@@ -242,6 +249,7 @@ export default {
         ElMessage.success('删除成功')
         await accountStore.fetchAccountContents(props.id)
       } catch (error) {
+        console.log("🚀 ~ deleteContent ~ error:", error)
         // 用户取消删除
       }
     }
@@ -257,7 +265,34 @@ export default {
         currentContent.value = updatedContent
       }
     }
+    // 采集内容
+    const collectContent = async (contentId) => {
+      // await accountStore.collectContent(contentId)
+      // // 重新获取内容列表以更新采集结果
+      // await accountStore.fetchAccountContents(props.id)
+      // // 重新获取当前内容详情
+      // const updatedContent = accountStore.contents.find((c) => c.id === contentId)
+      // if (updatedContent) {
+      //   currentContent.value = updatedContent
+      // }
+    }
+    // 批量采集内容
+    const batchCollectContent = async () => {
+      const uncollectedContents = accountStore.contents.filter((c) => !c.collected)
+      if (uncollectedContents.length === 0) {
+        ElMessage.info('没有需要采集的内容')
+        return
+      }
 
+      try {
+        await accountStore.batchCollectContent(uncollectedContents.map((c) => c.id))
+        ElMessage.success('批量采集成功')
+        await accountStore.fetchAccountContents(props.id)
+      } catch (error) {
+        console.log("🚀 ~ batchCollectContent ~ error:", error)
+        ElMessage.error('批量采集失败')
+      }
+    }
     // 批量AI分析
     const batchAnalyze = async () => {
       const unanalyzedContents = accountStore.contents.filter((c) => !c.viral_reason_analysis)
@@ -286,6 +321,7 @@ export default {
         await accountStore.fetchAccountContents(props.id)
         ElMessage.success('批量分析完成')
       } catch (error) {
+        console.log("🚀 ~ batchAnalyze ~ error:", error)
         // 用户取消或分析失败
       }
     }
@@ -311,6 +347,10 @@ export default {
       deleteContent,
       analyzeContent,
       batchAnalyze,
+      formatDate,
+      addWan,
+      collectContent,
+      batchCollectContent,
     }
   },
 }

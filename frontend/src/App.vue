@@ -1,29 +1,44 @@
 <template>
-  <div id="app">
-    <el-container>
-      <el-header>
-        <!-- <h1>对标账号数据分析系统</h1> -->
-      </el-header>
-      <el-row>
-        <el-col :span="3">
-          <el-menu>
-            <el-menu-item index="1">账号列表</el-menu-item>
-            <el-menu-item index="2">数据分析</el-menu-item>
-          </el-menu>
-        </el-col>
-        <el-col :span="21">
-          <el-main>
-            <router-view />
-          </el-main>
-        </el-col>
-      </el-row>
-    </el-container>
-  </div>
+  <el-config-provider :locale="locale">
+    <div id="app">
+      <el-container>
+        <el-header>
+          <h1>对标账号数据分析系统</h1>
+        </el-header>
+        <el-row>
+          <el-col :span="0">
+            <el-menu>
+              <el-menu-item index="1">账号列表</el-menu-item>
+              <el-menu-item index="2">数据分析</el-menu-item>
+            </el-menu>
+          </el-col>
+          <el-col :span="24">
+            <el-main>
+              <router-view />
+            </el-main>
+          </el-col>
+        </el-row>
+      </el-container>
+    </div>
+  </el-config-provider>
+
 </template>
 
 <script>
+import { ElConfigProvider } from 'element-plus'
+import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 export default {
   name: 'App',
+
+  components: {
+    ElConfigProvider
+  },
+
+  data() {
+    return {
+      locale: zhCn
+    }
+  }
 }
 </script>
 

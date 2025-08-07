@@ -30,6 +30,7 @@ class Crawler:
             print(f"账号 {account_id} 不存在")
             return
         # 提取平台和主页URL
+        id = account['id']
         platform = account['platform']
         homepage_url = account['homepage_url']
         # 初始化浏览器
@@ -79,12 +80,12 @@ class Crawler:
                "collect_date": datetime.now().strftime("%Y-%m-%d"),
            }
            # 保存账号信息到数据库
-           self.db.update_account(account_id, self.account_info)
+           self.db.update_account(id, self.account_info)
 
         except Exception as e:
             logger.error(f"Error occurred while scraping data: {e}")
         # 等待用户手动登录
-        time.sleep(8)
+        time.sleep(6)
         scroll_count = 0
         while True:
             # 最后一个视频位置
@@ -94,34 +95,41 @@ class Crawler:
             scroll_count += 1
             logger.info(f"第{scroll_count}次滚动")
             # 等待新内容加载
-            time.sleep(6)  # 调整等待时间
+            time.sleep(2)  # 调整等待时间
             browser.execute_script(last_pos)
             # 滚动30次
-            if scroll_count == 3:
+            if scroll_count == 2:
                 break
+        time.sleep(2)
         # 提取视频列表DOM
         video_list_doms = browser.find_element(By.CSS_SELECTOR, '[data-e2e="scroll-list"]').find_elements(By.TAG_NAME, 'li')
         # 提取视频信息结果列表
         for li in video_list_doms:
-            # 定位视频卡片元素
-            video_card = li.find_element(By.CSS_SELECTOR, 'a[href^="/video/"]')
-            # 1. 提取视频链接（相对路径）
-            content_url = video_card.get_attribute("href")  # 获取完整路径需要拼接域名
-            # 2. 提取获赞数 - 使用 author-card-user-video-like 定位
-            likes_count = video_card.find_element(
-                By.CSS_SELECTOR, '[class*="author-card-user-video-like"] span:last-child'
-            ).text
-            # 3. 提取标题 - 不使用类名，改用结构定位
-            title = video_card.find_elements(By.TAG_NAME, "p")[1].text
-            # 存list
-            self.content_data_list.append({
-                "content_url": content_url,
-                "title": title,
-                "likes_count": Utils.chinese_num_to_int(likes_count),
-            })
-            logger.info(f"视频链接: {content_url}")
-            logger.info(f"获赞数: {likes_count}")
-            logger.info(f"标题: {title}")
+            try:
+                # 定位视频卡片元素
+                video_card = li.find_element(By.CSS_SELECTOR, 'a[href^="/video/"]')
+                # 1. 提取视频链接（相对路径）
+                content_url = video_card.get_attribute("href")  # 获取完整路径需要拼接域名
+                # 2. 提取获赞数 - 使用 author-card-user-video-like 定位
+                likes_count = video_card.find_element(
+                    By.CSS_SELECTOR, '[class*="author-card-user-video-like"] span:last-child'
+                ).text
+                # 3. 提取标题 - 不使用类名，改用结构定位
+                title = video_card.find_elements(By.TAG_NAME, "p")[1].text
+                # 存list
+                self.content_data_list.append({
+                    "benchmark_accounts_id": id,
+                    "content_url": content_url,
+                    "title": title,
+                    "likes_count": Utils.chinese_num_to_int(likes_count),
+                })
+                logger.info(f"视频链接: {content_url}")
+                logger.info(f"获赞数: {likes_count}")
+                logger.info(f"标题: {title}")
+            except Exception as e:
+                logger.error(f"Error occurred while scraping data: {e}")
+                pass
+
         # 保存视频信息到数据库
         self.db.add_contents(account_id, self.content_data_list)
 

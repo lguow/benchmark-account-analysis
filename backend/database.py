@@ -68,7 +68,7 @@ class Database:
                         benchmark_accounts_id INT COMMENT '对标账号ID',
                         account_id VARCHAR(100) COMMENT '账号ID',
                         content_url VARCHAR(500) COMMENT '内容页链接',
-                        title VARCHAR(200) COMMENT '标题',
+                        title TEXT COMMENT '标题',
                         content_text TEXT COMMENT '文案',
                         likes_count INT DEFAULT 0 COMMENT '点赞数',
                         comments_count INT DEFAULT 0 COMMENT '评论数',
@@ -150,7 +150,7 @@ class Database:
         cursor = self._execute_query(sql, (account_id,))
         return cursor.fetchone()
     
-    def update_account(self, account_id, data):
+    def update_account(self, id, data):
         """更新对标账号信息，支持部分字段更新"""
         with self.connection.cursor() as cursor:
             fields = []
@@ -180,21 +180,25 @@ class Database:
                     params.append(value)
             if fields:
                 sql = f"UPDATE benchmark_accounts SET {', '.join(fields)} WHERE id = %s"
-                params.append(account_id)
+                params.append(id)
                 cursor.execute(sql, params)
                 self.connection.commit()
+                return True
+        return False    
     
-    def delete_account(self, account_id):
+    def delete_account(self, id):
         """删除对标账号及其关联内容"""
         with self.connection.cursor() as cursor:
             sql = "DELETE FROM benchmark_accounts WHERE id = %s"
-            cursor.execute(sql, (account_id,))
+            cursor.execute(sql, (id,))
             self.connection.commit()
+            return True
+        return False    
     
-    def get_account_contents(self, account_id):
+    def get_account_contents(self, id):
         """获取指定账号的所有内容详情，按创建时间倒序"""
-        sql = "SELECT * FROM content_details WHERE account_id = %s ORDER BY created_at DESC"
-        cursor = self._execute_query(sql, (account_id,))
+        sql = "SELECT * FROM content_details WHERE benchmark_accounts_id = %s ORDER BY created_at DESC"
+        cursor = self._execute_query(sql, (id,))
         return cursor.fetchall()
     
     def add_content(self, account_id, content_data):
@@ -260,16 +264,16 @@ class Database:
             # 定义SQL插入语句，包含内容详情表的主要字段
             sql = """
                 INSERT INTO content_details (
-                    account_id, content_url, title, content_text, likes_count,
-                    comments_count, collects_count, shares_count, publish_time,
-                    collect_date
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    account_id, benchmark_accounts_id,content_url, title, content_text, likes_count,
+                    comments_count, collects_count, shares_count, publish_time, collect_date
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             # 遍历内容数据列表，批量插入数据
             for content_data in content_data_list:
                 # 执行SQL插入，使用get方法安全获取字典值，对于数值类型字段默认值为0
                 cursor.execute(sql, (
                     account_id,                              # 关联的账号ID
+                    content_data.get('benchmark_accounts_id'),  # 对标账号ID
                     content_data.get('content_url'),         # 内容链接
                     content_data.get('title'),               # 内容标题
                     content_data.get('content_text'),        # 内容文本

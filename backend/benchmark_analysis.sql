@@ -1,5 +1,5 @@
 ﻿# Host: localhost  (Version: 5.7.26)
-# Date: 2025-08-07 18:39:42
+# Date: 2025-08-08 00:09:10
 # Generator: MySQL-Front 5.3  (Build 4.234)
 
 /*!40101 SET NAMES utf8 */;
@@ -27,11 +27,6 @@ CREATE TABLE `benchmark_accounts` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='对标账号表';
 
 #
-# Data for table "benchmark_accounts"
-#
-
-
-#
 # Structure for table "content_details"
 #
 
@@ -41,7 +36,7 @@ CREATE TABLE `content_details` (
   `benchmark_accounts_id` int(11) DEFAULT NULL COMMENT '对标账号ID',
   `account_id` varchar(100) DEFAULT NULL COMMENT '账号ID',
   `content_url` varchar(500) DEFAULT NULL COMMENT '内容页链接',
-  `title` varchar(200) DEFAULT NULL COMMENT '标题',
+  `title` text COMMENT '标题',
   `content_text` text COMMENT '文案',
   `likes_count` int(11) DEFAULT '0' COMMENT '点赞数',
   `comments_count` int(11) DEFAULT '0' COMMENT '评论数',
@@ -56,9 +51,4 @@ CREATE TABLE `content_details` (
   PRIMARY KEY (`id`),
   KEY `benchmark_accounts_id` (`benchmark_accounts_id`),
   CONSTRAINT `content_details_ibfk_1` FOREIGN KEY (`benchmark_accounts_id`) REFERENCES `benchmark_accounts` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='内容详情表';
-
-#
-# Data for table "content_details"
-#
-
+) ENGINE=InnoDB AUTO_INCREMENT=21 DEFAULT CHARSET=utf8mb4 COMMENT='内容详情表';

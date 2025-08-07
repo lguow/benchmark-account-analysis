@@ -4,40 +4,20 @@
     <el-card class="search-card">
       <el-form :model="searchForm" inline :label-width="90">
         <el-form-item label="平台类型">
-          <el-select
-            v-model="searchForm.platform"
-            placeholder="请选择平台"
-            style="width: 220px"
-            clearable
-          >
+          <el-select v-model="searchForm.platform" placeholder="请选择平台" style="width: 220px" clearable>
             <el-option label="抖音" value="抖音" key="抖音" />
             <el-option label="快手" value="快手" key="快手" />
             <el-option label="小红书" value="小红书" key="小红书" />
           </el-select>
         </el-form-item>
         <el-form-item label="昵  称">
-          <el-input
-            v-model="searchForm.nickname"
-            placeholder="请输入昵称"
-            style="width: 220px"
-            clearable
-          />
+          <el-input v-model="searchForm.nickname" placeholder="请输入昵称" style="width: 220px" clearable />
         </el-form-item>
         <el-form-item label="粉丝数大于">
-          <el-input-number
-            v-model="searchForm.min_followers"
-            :min="0"
-            placeholder="粉丝数"
-            style="width: 220px"
-          />
+          <el-input-number v-model="searchForm.min_followers" :min="0" placeholder="粉丝数" style="width: 220px" />
         </el-form-item>
         <el-form-item label="更新频率">
-          <el-select
-            v-model="searchForm.update_frequency"
-            placeholder="请选择更新频率"
-            style="width: 220px"
-            clearable
-          >
+          <el-select v-model="searchForm.update_frequency" placeholder="请选择更新频率" style="width: 220px" clearable>
             <el-option label="每日" value="每日" />
             <el-option label="每周" value="每周" />
             <el-option label="每月" value="每月" />
@@ -57,23 +37,48 @@
       <!-- 操作按钮 -->
       <div class="action-buttons">
         <el-button type="primary" @click="showAddDialog">新增账号</el-button>
+        <el-button type="success" @click="batchCollect">批量采集</el-button>
+        <el-button type="default" @click="batchDelete">批量删除</el-button>
       </div>
       <!-- 数据表格 -->
       <el-table :data="accountStore.accounts" v-loading="accountStore.loading" border>
+        <el-table-column type="selection" width="55" />
+        <el-table-column prop="id" label="序号" width="60" fixed="left" align="center" >
+          <template #default="{$index }">
+            {{ $index + 1 }}
+          </template>
+        </el-table-column>
         <el-table-column prop="nickname" label="昵称" width="150" fixed="left" />
         <el-table-column prop="platform" label="平台类型" width="100" />
-        <el-table-column prop="followers_count" label="粉丝数" width="100" sortable />
-        <el-table-column prop="likes_count" label="获赞数" width="100" sortable />
+        <el-table-column prop="followers_count" label="粉丝数" width="100" sortable>
+          <template #default="{ row }">
+            {{ addWan(row.followers_count) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="likes_count" label="获赞数" width="100" sortable>
+          <template #default="{ row }">
+            {{ addWan(row.likes_count) }}
+          </template>
+        </el-table-column>
         <el-table-column prop="works_count" label="作品数" width="100" sortable />
-        <el-table-column prop="description" label="简介" show-overflow-tooltip  />
-        <el-table-column prop="update_frequency" label="更新频率" width="110" sortable />
-        <el-table-column prop="collect_date" label="采集日期" width="120" sortable />
+        <el-table-column prop="description" label="简介" show-overflow-tooltip />
+        <el-table-column prop="update_frequency" label="更新频率" width="110" sortable >
+          <template #default="{ row }">
+            {{ row.update_frequency? row.update_frequency : '-' }}
+          </template>
+        </el-table-column>
+          
+        <el-table-column prop="collect_date" label="采集日期" width="120" sortable>
+          <template #default="{ row }">
+            {{ formatDate(row.collect_date) }}
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="260" fixed="right">
           <template #default="{ row }">
             <el-button type="primary" size="small" @click="viewDetail(row.id)">查看</el-button>
-            <el-button type="success" size="small" @click="collectAccount(row.id)">采集</el-button>
+            <el-button type="success" size="small" @click="collectAccount(row)">采集</el-button>
             <el-button type="warning" size="small" @click="editAccount(row)">编辑</el-button>
-            <el-button type="danger" size="small" @click="deleteAccount(row.id)">删除</el-button>
+            <el-button type="default" size="small" @click="deleteAccount(row.id)">删除</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -90,13 +95,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="主页链接" prop="homepage_url">
-          <el-input
-            :rows="4"
-            type="textarea"
-            v-model="form.homepage_url"
-            placeholder="请输入主页链接"
-            clearable
-          />
+          <el-input :rows="4" type="textarea" v-model="form.homepage_url" placeholder="请输入主页链接" clearable />
         </el-form-item>
       </el-form>
       <template #footer>
@@ -115,6 +114,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useAccountStore } from '../stores/account'
+import { formatDate, addWan } from '@/utils/index'
 
 export default {
   name: 'AccountList',
@@ -226,8 +226,13 @@ export default {
     }
 
     // 采集账号
-    const collectAccount = async (id) => {
+    const collectAccount = async ({id,nickname}) => {
       try {
+        await ElMessageBox.confirm(`确定要采集【${nickname}】的账号基本数据吗？`, '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning',
+        })
         await accountStore.collectAccountData(id)
       } catch (error) {
         console.error('采集账号失败:', error)
@@ -245,6 +250,7 @@ export default {
 
         await accountStore.deleteAccount(id)
       } catch (error) {
+        console.log("🚀 ~ deleteAccount ~ error:", error)
         // 用户取消删除
       }
     }
@@ -295,7 +301,9 @@ export default {
       viewDetail,
       resetForm,
       autoFill,
-      collectAccount
+      collectAccount,
+      formatDate,
+      addWan,
     }
   },
 }

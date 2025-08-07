@@ -47,20 +47,21 @@ def add_account():
         if not platform or not homepage_url:
             return jsonify({'success': False, 'error': '平台类型和主页链接不能为空'}), 400
         
-        account_id = db.add_account(platform, homepage_url)
+        id = db.add_account(platform, homepage_url)
         
         # 如果请求包含自动采集，则执行采集
         if data.get('auto_collect', False):
-            crawler.collect_account_data(account_id)
-        return jsonify({'success': True, 'data': {'id': account_id}})
+            crawler.collect_account_data(id,app.logger)
+        return jsonify({'success': True, 'data': {'id': id}})
     except Exception as e:
+        app.logger.error(f"Error in add_account: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/accounts/<int:account_id>', methods=['GET'])
+@app.route('/api/accounts/<int:id>', methods=['GET'])
 # 查询单个对标账号信息，返回详细数据或错误
-def get_account(account_id):
+def get_account(id):
     try:
-        account = db.get_account(account_id)
+        account = db.get_account(id)
         if not account:
             return jsonify({'success': False, 'error': '账号不存在'}), 404
         return jsonify({'success': True, 'data': account})
@@ -78,22 +79,22 @@ def update_account(account_id):
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/accounts/<int:account_id>', methods=['DELETE'])
+@app.route('/api/accounts/<int:id>', methods=['DELETE'])
 # 删除对标账号及其关联内容
 # 返回操作成功或错误信息
-def delete_account(account_id):
+def delete_account(id):
     try:
-        db.delete_account(account_id)
+        db.delete_account(id)
         return jsonify({'success': True})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/accounts/<int:account_id>/contents', methods=['GET'])
+@app.route('/api/accounts/<int:id>/contents', methods=['GET'])
 # 查询指定账号的内容详情列表
 # 返回内容数据或错误信息
-def get_account_contents(account_id):
+def get_account_contents(id):
     try:
-        contents = db.get_account_contents(account_id)
+        contents = db.get_account_contents(id)
         return jsonify({'success': True, 'data': contents})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
