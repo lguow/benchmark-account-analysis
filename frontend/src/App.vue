@@ -11,7 +11,7 @@
             <el-menu-item index="2">数据分析</el-menu-item>
           </el-menu>
         </el-col>
-        <el-col :span="20">
+        <el-col :span="21">
           <el-main>
             <router-view />
           </el-main>

@@ -1,19 +1,22 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
-import os
 from dotenv import load_dotenv
 from database import Database
 from crawler import Crawler
 from ai_analyzer import AIAnalyzer
 
-load_dotenv()
+load_dotenv() # 加载环境变量
 
 app = Flask(__name__)
 CORS(app)
 
-db = Database()
-crawler = Crawler() 
-# ai_analyzer = AIAnalyzer()
+db = Database() # 数据库实例
+crawler = Crawler() # 爬虫实例
+# ai_analyzer = AIAnalyzer() # AI分析器实例
+# utils = Utils() # 工具类实例
+# logger = Logger() # 日志类实例
+
+
 
 @app.route('/api/accounts', methods=['GET'])
 # 查询对标账号列表，支持多条件筛选

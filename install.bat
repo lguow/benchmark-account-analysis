@@ -29,6 +29,7 @@ echo ✓ Node.js已安装
 
 echo.
 echo 正在安装Python依赖...
+cd backend
 pip install -r requirements.txt
 if %errorlevel% neq 0 (
     echo 错误：Python依赖安装失败
@@ -36,7 +37,7 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 echo ✓ Python依赖安装完成
-
+cd ..
 echo.
 echo 正在安装Node.js依赖...
 cd frontend

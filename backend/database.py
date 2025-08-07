@@ -9,7 +9,6 @@ load_dotenv()
 class Database:
     # 类级别的连接池对象
     _connection_pool = None
-    
     def __init__(self):
         # 初始化连接池（如果尚未创建）
         if Database._connection_pool is None:
@@ -155,13 +154,28 @@ class Database:
             fields = []
             params = []
             
+            # 遍历传入的数据字典 
+            # 比如data = {'platform': '抖音', 'homepage_url': 'https://www.douyin.com/user/123456'}
             for key, value in data.items():
+                # 检查字段是否在允许更新的字段列表中
+                # 允许更新的字段包括:
+                # - platform: 平台类型
+                # - homepage_url: 主页链接
+                # - nickname: 昵称
+                # - followers_count: 粉丝数
+                # - likes_count: 获赞数
+                # - account_id: 账号ID
+                # - description: 简介
+                # - works_count: 作品数
+                # - update_frequency: 更新频率
+                # - collect_date: 采集日期
                 if key in ['platform', 'homepage_url', 'nickname', 'followers_count', 
                           'likes_count', 'account_id', 'description', 'works_count', 
                           'update_frequency', 'collect_date']:
+                    # 构建SQL更新语句的字段部分
                     fields.append(f"{key} = %s")
+                    # 将对应的值添加到参数列表
                     params.append(value)
-            
             if fields:
                 sql = f"UPDATE benchmark_accounts SET {', '.join(fields)} WHERE id = %s"
                 params.append(account_id)
@@ -206,25 +220,69 @@ class Database:
             self.connection.commit()
             return cursor.lastrowid
     
-    def update_content(self, content_id, data):
-        """更新内容详情，支持部分字段更新"""
+    def add_contents(self, account_id, content_data_list): 
+        """批量新增内容详情，插入内容相关字段
+        Args:
+            account_id (int): 账号ID
+            content_data_list (List[Dict]): 内容数据列表，每个字典包含以下字段:
+                {
+                    'content_url': str,     # 内容链接，如 'https://example.com/video/123'
+                    'title': str,           # 标题，如 '这是一个视频标题'
+                    'content_text': str,    # 内容文本，如 '这是视频描述...'
+                    'likes_count': int,     # 点赞数，如 1000
+                    'comments_count': int,  # 评论数，如 100
+                    'collects_count': int,  # 收藏数，如 50
+                    'shares_count': int,    # 分享数，如 30
+                    'publish_time': str,    # 发布时间，如 '2024-03-20 12:00:00'
+                }
+        Returns:
+            int: 最后插入行的ID
+        Example:
+            content_list = [
+                {
+                    'content_url': 'https://douyin.com/video/123',
+                    'title': '第一个视频',
+                    'content_text': '视频描述...',
+                    'likes_count': 1000,
+                    'comments_count': 100,
+                    'collects_count': 50,
+                    'shares_count': 30,
+                    'publish_time': '2024-03-20 12:00:00'
+                }
+            ]
+            db.add_contents(1, content_list)
+        """
+        """批量新增内容详情，插入内容相关字段"""
+        # 使用数据库连接创建游标对象
         with self.connection.cursor() as cursor:
-            fields = []
-            params = []
-            
-            for key, value in data.items():
-                if key in ['content_url', 'title', 'content_text', 'likes_count',
-                          'comments_count', 'collects_count', 'shares_count',
-                          'publish_time', 'viral_reason_analysis', 'is_analysis']:
-                    fields.append(f"{key} = %s")
-                    params.append(value)
-            
-            if fields:
-                sql = f"UPDATE content_details SET {', '.join(fields)} WHERE id = %s"
-                params.append(content_id)
-                cursor.execute(sql, params)
-                self.connection.commit()
-    
+            # 定义SQL插入语句，包含内容详情表的主要字段
+            sql = """
+                INSERT INTO content_details (
+                    account_id, content_url, title, content_text, likes_count,
+                    comments_count, collects_count, shares_count, publish_time,
+                    collect_date
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            """
+            # 遍历内容数据列表，批量插入数据
+            for content_data in content_data_list:
+                # 执行SQL插入，使用get方法安全获取字典值，对于数值类型字段默认值为0
+                cursor.execute(sql, (
+                    account_id,                              # 关联的账号ID
+                    content_data.get('content_url'),         # 内容链接
+                    content_data.get('title'),               # 内容标题
+                    content_data.get('content_text'),        # 内容文本
+                    content_data.get('likes_count', 0),      # 点赞数，默认0
+                    content_data.get('comments_count', 0),   # 评论数，默认0
+                    content_data.get('collects_count', 0),   # 收藏数，默认0
+                    content_data.get('shares_count', 0),     # 分享数，默认0
+                    content_data.get('publish_time'),        # 发布时间
+                    datetime.now().date()                    # 当前采集日期
+                ))
+            # 提交事务，确保数据被保存
+            self.connection.commit()
+            # 返回最后插入行的ID
+            return cursor.lastrowid
+
     def get_content(self, content_id):
         """获取单个内容详情，返回详细信息"""
         sql = "SELECT * FROM content_details WHERE id = %s"
