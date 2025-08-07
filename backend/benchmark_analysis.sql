@@ -1,5 +1,5 @@
 ﻿# Host: localhost  (Version: 5.7.26)
-# Date: 2025-08-06 18:35:44
+# Date: 2025-08-07 18:39:42
 # Generator: MySQL-Front 5.3  (Build 4.234)
 
 /*!40101 SET NAMES utf8 */;
@@ -30,7 +30,6 @@ CREATE TABLE `benchmark_accounts` (
 # Data for table "benchmark_accounts"
 #
 
-INSERT INTO `benchmark_accounts` VALUES (8,'快手','43243',NULL,0,0,NULL,NULL,0,NULL,NULL,'2025-08-06 13:57:19','2025-08-06 13:57:19'),(12,'抖音','.action-card {\r\n  margin-bottom: 20px;\r\n}',NULL,0,0,NULL,NULL,0,NULL,NULL,'2025-08-06 14:52:55','2025-08-06 14:52:55'),(13,'抖音','https://www.douyin.com/user/MS4wLjABAAAADGo3C_j-YjZ_mdQFXDVyGpp8OzwZZEWhsi_N3C_8LShenhHkheIt2niTxrZqhsEe',NULL,0,0,NULL,NULL,0,NULL,NULL,'2025-08-06 17:01:28','2025-08-06 17:01:28');
 
 #
 # Structure for table "content_details"
@@ -39,7 +38,8 @@ INSERT INTO `benchmark_accounts` VALUES (8,'快手','43243',NULL,0,0,NULL,NULL,0
 DROP TABLE IF EXISTS `content_details`;
 CREATE TABLE `content_details` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `account_id` int(11) NOT NULL COMMENT '账号ID',
+  `benchmark_accounts_id` int(11) DEFAULT NULL COMMENT '对标账号ID',
+  `account_id` varchar(100) DEFAULT NULL COMMENT '账号ID',
   `content_url` varchar(500) DEFAULT NULL COMMENT '内容页链接',
   `title` varchar(200) DEFAULT NULL COMMENT '标题',
   `content_text` text COMMENT '文案',
@@ -54,8 +54,8 @@ CREATE TABLE `content_details` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `account_id` (`account_id`),
-  CONSTRAINT `content_details_ibfk_1` FOREIGN KEY (`account_id`) REFERENCES `benchmark_accounts` (`id`) ON DELETE CASCADE
+  KEY `benchmark_accounts_id` (`benchmark_accounts_id`),
+  CONSTRAINT `content_details_ibfk_1` FOREIGN KEY (`benchmark_accounts_id`) REFERENCES `benchmark_accounts` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='内容详情表';
 
 #

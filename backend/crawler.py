@@ -84,20 +84,20 @@ class Crawler:
         except Exception as e:
             logger.error(f"Error occurred while scraping data: {e}")
         # 等待用户手动登录
-        time.sleep(36)
+        time.sleep(8)
         scroll_count = 0
         while True:
             # 最后一个视频位置
-            last_li = "document.querySelector('[data-e2e=\"scroll-list\"]').querySelectorAll('li')[document.querySelector('[data-e2e=\"scroll-list\"]').querySelectorAll('li').length-1].scrollIntoView({behavior: 'smooth', block: 'end'})"
+            last_pos = "document.querySelector('[data-e2e=\"scroll-list\"]').querySelectorAll('li')[document.querySelector('[data-e2e=\"scroll-list\"]').querySelectorAll('li').length-1].scrollIntoView({behavior: 'smooth', block: 'end'})"
             # 滚动到当前页面底部
-            browser.execute_script(last_li)
+            browser.execute_script(last_pos)
             scroll_count += 1
             logger.info(f"第{scroll_count}次滚动")
             # 等待新内容加载
             time.sleep(6)  # 调整等待时间
-            browser.execute_script(last_li)
+            browser.execute_script(last_pos)
             # 滚动30次
-            if scroll_count == 30:
+            if scroll_count == 3:
                 break
         # 提取视频列表DOM
         video_list_doms = browser.find_element(By.CSS_SELECTOR, '[data-e2e="scroll-list"]').find_elements(By.TAG_NAME, 'li')
@@ -123,7 +123,7 @@ class Crawler:
             logger.info(f"获赞数: {likes_count}")
             logger.info(f"标题: {title}")
         # 保存视频信息到数据库
-        self.db.add_content(account_id, self.content_data_list)
+        self.db.add_contents(account_id, self.content_data_list)
 
     # 关闭浏览器
     def close_browser(self):
@@ -136,8 +136,11 @@ class Crawler:
     def close(self):
         self.db.close()
 
-
-
+    # 数据测试
+    def test_data(self):
+      
+        # 测试数据插入
+        self.db.add_content(account_id, self.content_data_list)
     
     
 

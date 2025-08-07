@@ -65,7 +65,8 @@ class Database:
                 cursor.execute("""
                     CREATE TABLE IF NOT EXISTS content_details (
                         id INT AUTO_INCREMENT PRIMARY KEY,
-                        account_id INT NOT NULL COMMENT '账号ID',
+                        benchmark_accounts_id INT COMMENT '对标账号ID',
+                        account_id VARCHAR(100) COMMENT '账号ID',
                         content_url VARCHAR(500) COMMENT '内容页链接',
                         title VARCHAR(200) COMMENT '标题',
                         content_text TEXT COMMENT '文案',
@@ -79,9 +80,10 @@ class Database:
                         collect_date DATE COMMENT '采集日期',
                         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-                        FOREIGN KEY (account_id) REFERENCES benchmark_accounts(id) ON DELETE CASCADE
+                        FOREIGN KEY (benchmark_accounts_id) REFERENCES benchmark_accounts(id) ON DELETE CASCADE
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='内容详情表'
                 """)
+                # 外键约束,关联benchmark_accounts表的account_id字段,当主表记录删除时级联删除子表记录
                 
                 self.connection.commit()
         except pymysql.err.OperationalError as e:
