@@ -20,22 +20,22 @@
         </el-descriptions-item>
         <el-descriptions-item label="昵称" min-width="120px">{{
           accountStore.currentAccount.nickname || '未采集'
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="粉丝数" min-width="120px">{{
           addWan(accountStore.currentAccount.followers_count) || '未采集'
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="获赞数" min-width="120px">{{
           addWan(accountStore.currentAccount.likes_count) || '未采集'
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="作品数" min-width="120px">{{
           accountStore.currentAccount.works_count || '未采集'
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="更新频率" min-width="120px">{{
           accountStore.currentAccount.update_frequency || '未采集'
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="采集日期" min-width="120px">{{
-          formatDate(accountStore.currentAccount.collect_date) || '未采集'
-        }}</el-descriptions-item>
+          formatDateTime(accountStore.currentAccount.collect_date) || '未采集'
+          }}</el-descriptions-item>
         <el-descriptions-item label="主页链接" min-width="120px">
           <el-link :href="accountStore.currentAccount.homepage_url" target="_blank" type="primary">
             {{ accountStore.currentAccount.homepage_url }}
@@ -71,14 +71,13 @@
         <el-table-column prop="comments_count" label="评论数" width="100" sortable />
         <el-table-column prop="collects_count" label="收藏数" width="100" sortable />
         <el-table-column prop="shares_count" label="转发数" width="100" sortable />
-        <el-table-column prop="publish_time" label="发布时间" width="150" sortable />
+        <el-table-column prop="publish_time" label="发布时间" width="150" sortable >
+          <template #default="{ row }">
+            {{ formatDateTime(row.publish_time) }}
+          </template>
+        </el-table-column>
         <!-- 爆款原因分析 -->
-        <el-table-column
-          prop="viral_reason_analysis"
-          label="爆款原因分析"
-          width="200"
-          show-overflow-tooltip
-        />
+        <el-table-column prop="viral_reason_analysis" label="爆款原因分析" width="200" show-overflow-tooltip />
         <!-- <el-table-column prop="is_analysis" label="是否已AI分析" width="110">
           <template #default="{ row }">
             <el-tag :type="row.is_analysis ? 'success' : 'warning'">
@@ -90,7 +89,7 @@
           <template #default="{ row }">
             <el-button type="primary" size="small" @click="viewContentDetail(row)">查看</el-button>
             <el-button type="success" size="small" @click="collectContent(row.id)">采集</el-button>
-            <el-button type="danger" size="small" @click="viewAnalysis(row)">AI分析</el-button>
+            <el-button type="danger" size="small" @click="analyzeContent(row.id)">AI分析</el-button>
             <!-- <el-button type="danger" size="small" @click="viewRewrite(row)">AI仿写</el-button> -->
             <el-button type="warning" size="small" @click="editContent(row)">编辑</el-button>
             <el-button type="default" size="small" @click="deleteContent(row.id)">删除</el-button>
@@ -108,23 +107,18 @@
         <el-descriptions-item label="点赞数">{{ currentContent.likes_count }}</el-descriptions-item>
         <el-descriptions-item label="评论数">{{
           currentContent.comments_count
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="收藏数">{{
           currentContent.collects_count
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="转发数">{{
           currentContent.shares_count
-        }}</el-descriptions-item>
+          }}</el-descriptions-item>
         <el-descriptions-item label="发布时间">{{
-          currentContent.publish_time
-        }}</el-descriptions-item>
+          formatDateTime(currentContent.publish_time)
+          }}</el-descriptions-item>
         <el-descriptions-item label="内容链接">
-          <el-link
-            :href="currentContent.content_url"
-            target="_blank"
-            type="primary"
-            v-if="currentContent.content_url"
-          >
+          <el-link :href="currentContent.content_url" target="_blank" type="primary" v-if="currentContent.content_url">
             {{ currentContent.content_url }}
           </el-link>
           <span v-else>无链接</span>
@@ -181,9 +175,9 @@
 <script>
 import { ref, reactive, onMounted } from 'vue'
 // import { useRoute } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
 import { useAccountStore } from '../stores/account'
-import { formatDate, addWan } from '@/utils/index'
+import { formatDateTime, addWan } from '@/utils/index'
 
 export default {
   name: 'AccountDetail',
@@ -269,26 +263,41 @@ export default {
     }
 
     // AI分析内容
-    const analyzeContent = async (contentId) => {
-      await accountStore.analyzeContent(contentId)
-      // 重新获取内容列表以更新分析结果
-      await accountStore.fetchAccountContents(props.id)
-      // 重新获取当前内容详情
-      const updatedContent = accountStore.contents.find((c) => c.id === contentId)
-      if (updatedContent) {
-        currentContent.value = updatedContent
+    const analyzeContent = async (id) => {
+      const loading = ElLoading.service({
+        lock: true,
+        text: '分析中...',
+        background: 'rgba(0, 0, 0, 0.7)',
+      })
+      try {
+        await accountStore.analyzeContent(id)
+        // 重新获取内容列表以更新分析结果
+        await accountStore.fetchAccountContents(props.id)
+        loading.close()
+      } catch (error) {
+        loading.close()
+        console.log("🚀 ~ analyzeContent ~ error:", error)
+        ElMessage.error('分析失败')
       }
+     
     }
     // 采集内容
-    const collectContent = async (contentId) => {
-      // await accountStore.collectContent(contentId)
-      // // 重新获取内容列表以更新采集结果
-      // await accountStore.fetchAccountContents(props.id)
-      // // 重新获取当前内容详情
-      // const updatedContent = accountStore.contents.find((c) => c.id === contentId)
-      // if (updatedContent) {
-      //   currentContent.value = updatedContent
-      // }
+    const collectContent = async (id) => {
+      const loading = ElLoading.service({
+        lock: true,
+        text: '采集中...',
+        background: 'rgba(0, 0, 0, 0.7)',
+      })
+      try {
+        await accountStore.collectContentData(id)
+        // 重新获取内容列表以更新采集结果
+        await accountStore.fetchAccountContents(props.id)
+        loading.close()
+      } catch (error) {
+        loading.close()
+        console.log("🚀 ~ collectContent ~ error:", error)
+        ElMessage.error('采集失败')
+      }
     }
     // 批量采集内容
     const batchCollectContent = async () => {
@@ -393,7 +402,7 @@ export default {
       deleteContent,
       analyzeContent,
       batchAnalyze,
-      formatDate,
+      formatDateTime,
       addWan,
       collectContent,
       batchCollectContent,

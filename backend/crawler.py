@@ -1,6 +1,7 @@
 # from bs4 import BeautifulSoup
 # import requests
 from datetime import datetime
+from pydoc import describe
 from database import Database
 from flask import jsonify
 from selenium import webdriver
@@ -22,15 +23,14 @@ class Crawler:
         self.account_info = {} # 对标账号信息 Dict
         self.content_data_list = [] # 内容数据 List[Dict]
 
-    # 根据账号ID采集对应平台的账号数据（抖音）
-    def collect_account_data(self, account_id,logger):
+    # 根据ID采集对应平台的账号数据（抖音）
+    def collect_account_data(self, id,logger):
         # 从数据库获取账号信息
-        account = self.db.get_account(account_id)
+        account = self.db.get_account(id)
         if not account:
-            print(f"账号 {account_id} 不存在")
+            logger.error(f"账号 {id} 不存在")
             return
         # 提取平台和主页URL
-        id = account['id']
         platform = account['platform']
         homepage_url = account['homepage_url']
         # 初始化浏览器
@@ -134,6 +134,76 @@ class Crawler:
         self.db.add_contents(account_id, self.content_data_list)
         # 关闭浏览器
         browser.get("http://127.0.0.1:3000")
+
+    # 根据ID采集指定内容数据（抖音）
+    def collect_content_data(self, id,logger):
+         # 从数据库获取账号信息
+        content = self.db.get_content(id)
+        if not content:
+            logger.error(f"账号 {id} 不存在")
+            return
+        # 提取平台和主页URL
+        content_url = content['content_url']
+        # 初始化浏览器
+        global browser
+        if(browser is None):
+            browser = stealth_firefox()
+        # 加载登录页面
+        browser.get(content_url)
+        # 等待页面加载完成
+        try:
+            WebDriverWait(browser, 30).until(
+                EC.presence_of_element_located((By.CSS_SELECTOR, '[data-e2e="detail-video-info"]'))
+            )
+        except TimeoutException:
+            logger.error("页面加载超时")
+            return
+        try:
+            # 获取标题/简介 (通过h1标签)
+            description = browser.find_element(By.CSS_SELECTOR, '.leftContainer h1').text
+            logger.info(f"描述: {description}")
+            # 获取互动数据 (点赞、评论、收藏、转发)
+            interaction_div = browser.find_element(By.XPATH, '//*[@data-e2e="detail-video-info"]/div[last()]/div[1]')
+            likes_count = interaction_div.find_element(By.XPATH, './div[1]').text
+            comments_count = interaction_div.find_element(By.XPATH, './div[2]').text
+
+            collects_count = interaction_div.find_element(By.XPATH, './div[3]').text
+            shares_count = interaction_div.find_element(By.XPATH, './div[4]').text
+            logger.info(f"点赞数: {likes_count}, 评论数: {comments_count}, 收藏数: {collects_count}, 转发数: {shares_count}")
+            # 获取发布时间 (XPath版本)
+            publish_time = browser.find_element(  # <-- 将 driver 改为 browser
+                By.XPATH, 
+                '//*[@data-e2e="detail-video-publish-time"]'
+            ).text.replace("发布时间：", "")
+            logger.info(f"发布时间: {publish_time}")
+            content_data = {
+                "description": description,
+                "likes_count": Utils.chinese_num_to_int(likes_count),
+                "comments_count": Utils.chinese_num_to_int(comments_count),
+                "collects_count": Utils.chinese_num_to_int(collects_count),
+                "shares_count": Utils.chinese_num_to_int(shares_count),
+                "publish_time": publish_time,
+            }
+             # 更新视频信息到数据库
+            self.db.update_content(id, content_data)
+            # 关闭浏览器
+            browser.get("http://127.0.0.1:3000")
+        except NoSuchElementException:
+            logger.error("描述元素未找到")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     # 关闭浏览器
     def close_browser(self):

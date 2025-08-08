@@ -12,7 +12,7 @@ CORS(app)
 
 db = Database() # 数据库实例
 crawler = Crawler() # 爬虫实例
-# ai_analyzer = AIAnalyzer() # AI分析器实例
+ai_analyzer = AIAnalyzer() # AI分析器实例
 # utils = Utils() # 工具类实例
 # logger = Logger() # 日志类实例
 
@@ -99,26 +99,38 @@ def get_account_contents(id):
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/collect/<int:account_id>', methods=['POST'])
+@app.route('/api/collectAccount/<int:id>', methods=['POST'])
 # 手动触发指定账号的数据采集
 # 返回操作成功或错误信息
-def collect_account_data(account_id):
+def collect_account_data(id):
     try:
-        crawler.collect_account_data(account_id,app.logger)
+        crawler.collect_account_data(id,app.logger)
         return jsonify({'success': True})
     except Exception as e:
         app.logger.error(f"Error in collect_account_data: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
-@app.route('/api/analyze/<int:content_id>', methods=['POST'])
-# 使用AI分析指定内容
+#collectContent
+@app.route('/api/collectContent/<int:content_id>', methods=['POST'])
+# 手动触发指定内容的采集
 # 返回操作成功或错误信息
-def analyze_content(content_id):
+def collect_content_data(content_id):
     try:
-        # ai_analyzer.analyze_content(content_id)
-        pass
+        crawler.collect_content_data(content_id,app.logger)
         return jsonify({'success': True})
     except Exception as e:
+        app.logger.error(f"Error in collect_content_data: {str(e)}")
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/analyze/<int:id>', methods=['POST'])
+# 使用AI分析指定内容
+# 返回操作成功或错误信息
+def analyze_content(id):
+    try:
+        ai_analyzer.analyze_content(id,app.logger)
+        return jsonify({'success': True})
+    except Exception as e:
+        app.logger.error(f"Error in analyze_content: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/api/contents/<int:id>', methods=['DELETE'])

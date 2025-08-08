@@ -302,6 +302,63 @@ class Database:
             # 返回最后插入行的ID
             return cursor.lastrowid
 
+    # def update_content(self, id, content_data):
+    #     """更新单个内容详情"""
+    #     with self.connection.cursor() as cursor:
+    #         sql = """
+    #         UPDATE content_details 
+    #         SET 
+    #             description = %s,
+    #             likes_count = %s,
+    #             comments_count = %s,
+    #             collects_count = %s,
+    #             shares_count = %s,
+    #             publish_time = %s 
+    #         WHERE id = %s
+    #         """
+    #         # 执行SQL（自动转义特殊字符）
+    #         cursor.execute(sql, (
+    #                     content_data.get('description'),         # 描述
+    #                     content_data.get('likes_count', 0),      # 点赞数，默认0
+    #                     content_data.get('comments_count', 0),   # 评论数，默认0
+    #                     content_data.get('collects_count', 0),   # 收藏数，默认0
+    #                     content_data.get('shares_count', 0),     # 分享数，默认0
+    #                     content_data.get('publish_time'),        # 发布时间
+    #                     id,                                      # 内容ID
+    #                 ))
+    #         # 提交事务，确保数据被保存
+    #         self.connection.commit()
+    #         return True
+    def update_content(self, id, content_data):
+        """使用字典解构方式更新"""
+        if not content_data:
+            return False
+            
+        try:
+            with self.connection.cursor() as cursor:
+                # 过滤出有效字段
+                valid_fields = {
+                    k: v for k, v in content_data.items() 
+                    if k in ['description', 'content_text', 'likes_count', 'comments_count', 
+                            'viral_reason_analysis', 'collects_count', 'shares_count', 'publish_time']
+                }
+                
+                if not valid_fields:
+                    return False
+                    
+                # 构建SQL
+                set_clause = ', '.join([f"{k} = %s" for k in valid_fields])
+                sql = f"UPDATE content_details SET {set_clause} WHERE id = %s"
+                
+                # 执行
+                cursor.execute(sql, (*valid_fields.values(), id))
+                self.connection.commit()
+                return True
+                
+        except Exception as e:
+            self.connection.rollback()
+            print(f"更新失败: {e}")
+            return False    
     def get_content(self, content_id):
          # 强制刷新当前连接的事务视图
         self.connection.commit()
@@ -329,6 +386,7 @@ class Database:
             cursor.execute(sql, ids)   # 直接把 ids 作为参数，无需自己拼接
             self.connection.commit()
         return True
+
 
 
     def __del__(self):

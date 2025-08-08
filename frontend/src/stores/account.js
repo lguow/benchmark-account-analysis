@@ -101,7 +101,7 @@ export const useAccountStore = defineStore('account', {
 
     async collectAccountData(id) {
       try {
-        const { data, status } = await axios.post(`/api/collect/${id}`)
+        const { data, status } = await axios.post(`/api/collectAccount/${id}`)
         if (data.success && status === 200) {
           ElMessage.success('数据采集成功')
           // await this.fetchAccountDetail(id)
@@ -114,10 +114,23 @@ export const useAccountStore = defineStore('account', {
         return false
       }
     },
-
-    async analyzeContent(contentId) {
+    async collectContentData(id) {
       try {
-        const { data, status } = await axios.post(`/api/analyze/${contentId}`)
+        const { data, status } = await axios.post(`/api/collectContent/${id}`)
+        if (data.success && status === 200) {
+          ElMessage.success('数据采集成功')
+          return true
+        }
+      } catch (error) {
+        console.error('数据采集失败:', error)
+        ElMessage.error('数据采集失败')
+        return false
+      }
+    },
+
+    async analyzeContent(id) {
+      try {
+        const { data, status } = await axios.post(`/api/analyze/${id}`)
         if (data.success && status === 200) {
           ElMessage.success('AI分析成功')
           return true
