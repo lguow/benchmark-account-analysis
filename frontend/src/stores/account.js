@@ -7,7 +7,7 @@ export const useAccountStore = defineStore('account', {
     accounts: [],
     loading: false,
     currentAccount: null,
-    contents: []
+    contents: [],
   }),
 
   actions: {
@@ -127,6 +127,34 @@ export const useAccountStore = defineStore('account', {
         ElMessage.error('AI分析失败')
         return false
       }
-    }
-  }
+    },
+
+    async deleteContent(id) {
+      try {
+        const { data, status } = await axios.delete(`/api/contents/${id}`)
+        if (data.success && status === 200) {
+          ElMessage.success('删除成功')
+          await this.fetchAccountContents(this.currentAccount.id)
+          await this.fetchAccountDetail(this.currentAccount.id)
+          return true
+        }
+      } catch (error) {
+        console.error('删除失败:', error)
+        ElMessage.error('删除失败')
+        return false
+      }
+    },
+
+    async batchDeleteContent(ids) {
+      try {
+        const { data, status } = await axios.delete(`/api/contents/batch`, { data: { ids } })
+        if (data.success && status === 200) {
+          return true
+        }
+      } catch (error) {
+        console.error('删除失败:', error)
+        return false
+      }
+    },
+  },
 })

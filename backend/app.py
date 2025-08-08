@@ -121,5 +121,35 @@ def analyze_content(content_id):
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+@app.route('/api/contents/<int:id>', methods=['DELETE'])
+# 删除指定内容
+# 返回操作成功或错误信息
+def delete_content(id):
+    try:
+        db.delete_content(id)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/contents/batch', methods=['DELETE'])
+# 批量删除指定内容
+# 返回操作成功或错误信息
+def batch_delete_content():
+    try:
+        data = request.json
+        ids = data.get('ids')
+        if not ids:
+            return jsonify({'success': False, 'error': 'ids不能为空'}), 400
+        db.batch_delete_content(ids)
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+
+
+
+
+
+
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

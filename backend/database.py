@@ -69,6 +69,7 @@ class Database:
                         account_id VARCHAR(100) COMMENT '账号ID',
                         content_url VARCHAR(500) COMMENT '内容页链接',
                         title TEXT COMMENT '标题',
+                        description TEXT COMMENT '简介',
                         content_text TEXT COMMENT '文案',
                         likes_count INT DEFAULT 0 COMMENT '点赞数',
                         comments_count INT DEFAULT 0 COMMENT '评论数',
@@ -84,7 +85,6 @@ class Database:
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='内容详情表'
                 """)
                 # 外键约束,关联benchmark_accounts表的account_id字段,当主表记录删除时级联删除子表记录
-                
                 self.connection.commit()
         except pymysql.err.OperationalError as e:
             if e.args[0] in (2006, 2013):  # 连接断开错误码
@@ -115,6 +115,8 @@ class Database:
             return cursor.lastrowid
     
     def get_accounts(self, platform=None, nickname=None, min_followers=None, update_frequency=None, collect_date=None):
+        # 强制刷新当前连接的事务视图
+        self.connection.commit()
         """查询对标账号列表，支持多条件筛选"""
         sql = "SELECT * FROM benchmark_accounts WHERE 1=1"
         params = []
@@ -144,10 +146,10 @@ class Database:
         cursor = self._execute_query(sql, params)
         return cursor.fetchall()
     
-    def get_account(self, account_id):
+    def get_account(self, id):
         """查询单个对标账号，返回详细信息"""
         sql = "SELECT * FROM benchmark_accounts WHERE id = %s"
-        cursor = self._execute_query(sql, (account_id,))
+        cursor = self._execute_query(sql, (id,))
         return cursor.fetchone()
     
     def update_account(self, id, data):
@@ -193,13 +195,21 @@ class Database:
             cursor.execute(sql, (id,))
             self.connection.commit()
             return True
-        return False    
     
     def get_account_contents(self, id):
         """获取指定账号的所有内容详情，按创建时间倒序"""
+        # 强制刷新当前连接的事务视图
+        self.connection.commit()
+        # 查询指定账号的内容详情
         sql = "SELECT * FROM content_details WHERE benchmark_accounts_id = %s ORDER BY created_at DESC"
         cursor = self._execute_query(sql, (id,))
-        return cursor.fetchall()
+        results = cursor.fetchall()
+        
+        # 如果没有查询到数据,返回空列表
+        if not results:
+            return []
+            
+        return results
     
     def add_content(self, account_id, content_data):
         """新增内容详情，插入内容相关字段"""
@@ -264,9 +274,9 @@ class Database:
             # 定义SQL插入语句，包含内容详情表的主要字段
             sql = """
                 INSERT INTO content_details (
-                    account_id, benchmark_accounts_id,content_url, title, content_text, likes_count,
+                    account_id, benchmark_accounts_id,content_url, title, description, content_text, likes_count,
                     comments_count, collects_count, shares_count, publish_time, collect_date
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """
             # 遍历内容数据列表，批量插入数据
             for content_data in content_data_list:
@@ -276,6 +286,7 @@ class Database:
                     content_data.get('benchmark_accounts_id'),  # 对标账号ID
                     content_data.get('content_url'),         # 内容链接
                     content_data.get('title'),               # 内容标题
+                    content_data.get('description'),         # 内容简介
                     content_data.get('content_text'),        # 内容文本
                     content_data.get('likes_count', 0),      # 点赞数，默认0
                     content_data.get('comments_count', 0),   # 评论数，默认0
@@ -286,15 +297,40 @@ class Database:
                 ))
             # 提交事务，确保数据被保存
             self.connection.commit()
+            # # 关闭事务
+            # self.connection.close()
             # 返回最后插入行的ID
             return cursor.lastrowid
 
     def get_content(self, content_id):
+         # 强制刷新当前连接的事务视图
+        self.connection.commit()
         """获取单个内容详情，返回详细信息"""
         sql = "SELECT * FROM content_details WHERE id = %s"
         cursor = self._execute_query(sql, (content_id,))
         return cursor.fetchone()
     
+    def delete_content(self, id):
+        """删除指定内容"""
+        with self.connection.cursor() as cursor:
+            sql = "DELETE FROM content_details WHERE id = %s"
+            cursor.execute(sql, (id,))
+            self.connection.commit()
+            return True
+    
+    def batch_delete_content(self, ids):
+        """批量删除指定内容"""
+        if not ids:          # 防止空列表
+            return False
+        placeholders = ','.join(['%s'] * len(ids))   # MySQL 占位符
+        sql = f"DELETE FROM content_details WHERE id IN ({placeholders})"
+
+        with self.connection.cursor() as cursor:
+            cursor.execute(sql, ids)   # 直接把 ids 作为参数，无需自己拼接
+            self.connection.commit()
+        return True
+
+
     def __del__(self):
         """归还连接到连接池"""
         if hasattr(self, 'connection') and self.connection:

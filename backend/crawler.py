@@ -53,7 +53,7 @@ class Crawler:
            # 用户名
            nickname = user_info.find_element(By.TAG_NAME, "h1").text
            # 粉丝数
-           followers_count = user_info.find_element(By.CSS_SELECTOR, '[data-e2e="user-info-fans"]').text.split("\n")[-1]
+           followers_count = user_info.find_element(By.CSS_SELECTOR, "div[data-e2e='user-info-fans'] > div:nth-child(2)").text
            # 获赞数
            likes_count = user_info.find_element(By.CSS_SELECTOR, '[data-e2e="user-info-like"]').text.split("\n")[-1]
            # 抖音号
@@ -132,6 +132,8 @@ class Crawler:
 
         # 保存视频信息到数据库
         self.db.add_contents(account_id, self.content_data_list)
+        # 关闭浏览器
+        browser.get("http://127.0.0.1:3000")
 
     # 关闭浏览器
     def close_browser(self):
