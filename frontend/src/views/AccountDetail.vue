@@ -1,6 +1,5 @@
 <template>
   <div class="account-detail">
-    <!-- 返回按钮 -->
 
     <!-- 账号详情 -->
     <el-card class="detail-card" v-if="accountStore.currentAccount">
@@ -9,6 +8,7 @@
           <span>账号详情</span>
           <div class="top-bar">
             <!-- <el-button type="primary" @click="collectData">执行采集</el-button> -->
+            <!-- 返回按钮 -->
             <el-button type="primary" @click="$router.go(-1)">返回</el-button>
           </div>
         </div>
@@ -20,22 +20,22 @@
         </el-descriptions-item>
         <el-descriptions-item label="昵称" min-width="120px">{{
           accountStore.currentAccount.nickname || '未采集'
-          }}</el-descriptions-item>
+        }}</el-descriptions-item>
         <el-descriptions-item label="粉丝数" min-width="120px">{{
           addWan(accountStore.currentAccount.followers_count) || '未采集'
-          }}</el-descriptions-item>
+        }}</el-descriptions-item>
         <el-descriptions-item label="获赞数" min-width="120px">{{
           addWan(accountStore.currentAccount.likes_count) || '未采集'
-          }}</el-descriptions-item>
+        }}</el-descriptions-item>
         <el-descriptions-item label="作品数" min-width="120px">{{
           accountStore.currentAccount.works_count || '未采集'
-          }}</el-descriptions-item>
+        }}</el-descriptions-item>
         <el-descriptions-item label="更新频率" min-width="120px">{{
           accountStore.currentAccount.update_frequency || '未采集'
-          }}</el-descriptions-item>
+        }}</el-descriptions-item>
         <el-descriptions-item label="采集日期" min-width="120px">{{
           formatDateTime(accountStore.currentAccount.collect_date) || '未采集'
-          }}</el-descriptions-item>
+        }}</el-descriptions-item>
         <el-descriptions-item label="主页链接" min-width="120px">
           <el-link :href="accountStore.currentAccount.homepage_url" target="_blank" type="primary">
             {{ accountStore.currentAccount.homepage_url }}
@@ -64,14 +64,34 @@
       <el-table @selection-change="handleSelectionChange" :data="accountStore.contents" border>
         <el-table-column type="selection" width="55" />
         <el-table-column prop="id" label="ID" width="60" />
-        <el-table-column prop="title" label="标题" width="200" show-overflow-tooltip />
+        <el-table-column prop="title" label="标题" width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <a :href="row.content_url" target="_blank">{{ row.title }}</a>
+          </template>
+        </el-table-column>
         <el-table-column prop="description" label="简介" show-overflow-tooltip />
         <el-table-column prop="content_text" label="文案" show-overflow-tooltip />
-        <el-table-column prop="likes_count" label="点赞数" width="100" sortable />
-        <el-table-column prop="comments_count" label="评论数" width="100" sortable />
-        <el-table-column prop="collects_count" label="收藏数" width="100" sortable />
-        <el-table-column prop="shares_count" label="转发数" width="100" sortable />
-        <el-table-column prop="publish_time" label="发布时间" width="150" sortable >
+        <el-table-column prop="likes_count" label="点赞数" width="100" sortable >
+          <template #default="{ row }">
+            {{ addWan(row.likes_count) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="comments_count" label="评论数" width="100" sortable >
+          <template #default="{ row }">
+            {{ addWan(row.comments_count) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="collects_count" label="收藏数" width="100" sortable >
+          <template #default="{ row }">
+            {{ addWan(row.collects_count) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="shares_count" label="转发数" width="100" sortable >
+          <template #default="{ row }">
+            {{ addWan(row.shares_count) }}
+          </template>
+        </el-table-column>
+        <el-table-column prop="publish_time" label="发布时间" width="150" sortable>
           <template #default="{ row }">
             {{ formatDateTime(row.publish_time) }}
           </template>
@@ -104,7 +124,7 @@
         <el-descriptions-item label="标题">{{ currentContent.title }}</el-descriptions-item>
         <el-descriptions-item label="简介">{{ currentContent.description }}</el-descriptions-item>
         <el-descriptions-item label="文案">{{ currentContent.content_text }}</el-descriptions-item>
-        <el-descriptions-item label="点赞数">{{ currentContent.likes_count }}</el-descriptions-item>
+        <!-- <el-descriptions-item label="点赞数">{{ currentContent.likes_count }}</el-descriptions-item>
         <el-descriptions-item label="评论数">{{
           currentContent.comments_count
           }}</el-descriptions-item>
@@ -116,7 +136,7 @@
           }}</el-descriptions-item>
         <el-descriptions-item label="发布时间">{{
           formatDateTime(currentContent.publish_time)
-          }}</el-descriptions-item>
+          }}</el-descriptions-item> -->
         <el-descriptions-item label="内容链接">
           <el-link :href="currentContent.content_url" target="_blank" type="primary" v-if="currentContent.content_url">
             {{ currentContent.content_url }}
@@ -279,7 +299,7 @@ export default {
         console.log("🚀 ~ analyzeContent ~ error:", error)
         ElMessage.error('分析失败')
       }
-     
+
     }
     // 采集内容
     const collectContent = async (id) => {

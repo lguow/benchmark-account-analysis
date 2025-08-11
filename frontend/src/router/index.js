@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import AccountList from '../views/AccountList.vue'
 import AccountDetail from '../views/AccountDetail.vue'
+import Test from '../views/test.vue'
 
 const routes = [
   {
@@ -17,6 +18,11 @@ const routes = [
     name: 'AccountDetail',
     component: AccountDetail,
     props: true
+  },
+  {
+    path: '/test',
+    name: 'Test',
+    component: Test
   }
 ]
 

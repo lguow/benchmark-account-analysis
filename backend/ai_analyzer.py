@@ -1,5 +1,6 @@
 # from bs4 import BeautifulSoup
 # import requests
+from doctest import debug
 import json
 from database import Database
 from selenium import webdriver
@@ -36,6 +37,7 @@ class AIAnalyzer:
             browser = stealth_firefox()
         # 加载登录页面
         browser.get(indexUrl)
+        # browser.get('http://127.0.0.1:3000/test')
         # 等待页面加载完成
         try:
             # <div class="flow-web-root-outlet"></div>
@@ -55,24 +57,24 @@ class AIAnalyzer:
             send_button.click()
             logger.info("等待AI回复中...")    
         
-            time.sleep(10) # 等待10秒AI的思考时间
+            time.sleep(30) # 等待30秒AI的思考时间
+            # time.sleep(3) 
             anwer =  browser.find_element(By.CLASS_NAME, 'paragraph-element').text.strip()
-            # 把JSON 字符串转换为字典
-            anwer_json = json.loads(anwer)
+            logger.info(f"回复内容-----1: {anwer}")
             # 这里等待AI回复，隔3秒获取一次，判断两次anwer_json的长度是否变化
             # 如果没变化了，说明回复结束了
-            old_len = len(anwer_json)
+            old_len = len(anwer)
             while True:
                 time.sleep(3)
                 anwer =  browser.find_element(By.CLASS_NAME, 'paragraph-element').text.strip()
-                logger.info(f"回复内容: {anwer}")
-                # 把JSON 字符串转换为字典
-                anwer_json = json.loads(anwer)
-                if len(anwer_json) == old_len:
+                logger.info(f"回复内容-----2: {anwer}")
+                if len(anwer) == old_len:
                     break
-                old_len = len(anwer_json)
+                old_len = len(anwer)
 
-            logger.info(f"回复内容: {anwer}")
+         # 把JSON 字符串转换为字典
+            anwer_json = json.loads(anwer)
+            logger.info(f"回复内容-----3: {anwer}")
             #  dict.get()、 # 获取键对应的值
             logger.info(f"文案: {anwer_json.get('文案')}")
             logger.info(f"爆款原因分析: {anwer_json.get('爆款原因分析')}")

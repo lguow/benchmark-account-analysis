@@ -168,7 +168,8 @@ class Crawler:
             comments_count = interaction_div.find_element(By.XPATH, './div[2]').text
 
             collects_count = interaction_div.find_element(By.XPATH, './div[3]').text
-            shares_count = interaction_div.find_element(By.XPATH, './div[4]').text
+            shares_count = interaction_div.find_element(By.XPATH, './div[4]/span').text
+
             logger.info(f"点赞数: {likes_count}, 评论数: {comments_count}, 收藏数: {collects_count}, 转发数: {shares_count}")
             # 获取发布时间 (XPath版本)
             publish_time = browser.find_element(  # <-- 将 driver 改为 browser
