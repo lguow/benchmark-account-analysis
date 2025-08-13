@@ -3,7 +3,7 @@
     <div id="app">
       <el-container>
         <el-header>
-          <h1>对标账号数据分析系统</h1>
+          <!-- <h1>对标账号数据AI采集分析系统</h1> -->
         </el-header>
         <el-row>
           <el-col :span="0">
@@ -65,5 +65,8 @@ export default {
 
 .el-main {
   padding: 20px;
+}
+a{
+  text-decoration: none;
 }
 </style>

@@ -47,6 +47,15 @@ class Crawler:
         except TimeoutException:
             logger.error("页面加载超时")
             return
+        # 判断是否需要用户登录
+        # time.sleep(6)
+        try:
+            login_code = browser.find_element(By.ID, 'douyin_login_comp_scan_code')
+            if(login_code):
+                logger.info("需要用户登录")
+                return {'code':401,'msg':'需要用户登录'}
+        except NoSuchElementException:
+            pass
         try:
            # 提取用户信息
            user_info = browser.find_element(By.CSS_SELECTOR, '[data-e2e="user-info"]')
@@ -81,11 +90,10 @@ class Crawler:
            }
            # 保存账号信息到数据库
            self.db.update_account(id, self.account_info)
-
+           self.account_info = {}
         except Exception as e:
             logger.error(f"Error occurred while scraping data: {e}")
         # 等待用户手动登录
-        time.sleep(6)
         scroll_count = 0
         while True:
             # 最后一个视频位置
@@ -132,6 +140,9 @@ class Crawler:
 
         # 保存视频信息到数据库
         self.db.add_contents(account_id, self.content_data_list)
+        self.content_data_list = []
+        return {'code':200,'msg':'数据采集成功'}
+
         # 关闭浏览器
         browser.get("http://127.0.0.1:3000")
 

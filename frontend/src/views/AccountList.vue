@@ -132,6 +132,7 @@
         <el-button type="success" @click="saveAndCollect">保存并执行采集</el-button>
       </template>
     </el-dialog>
+    <ToTop />
   </div>
 </template>
 
@@ -141,9 +142,13 @@ import { useRouter } from 'vue-router'
 import { ElMessageBox,ElLoading  } from 'element-plus'
 import { useAccountStore } from '../stores/account'
 import { formatDate, addWan } from '@/utils/index'
+import ToTop from '../components/toTop.vue'
 
 export default {
   name: 'AccountList',
+  components: {
+    ToTop
+  },
   setup() {
     const router = useRouter()
     const accountStore = useAccountStore()

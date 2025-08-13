@@ -110,6 +110,14 @@ export const useAccountStore = defineStore('account', {
         }
       } catch (error) {
         console.error('数据采集失败:', error)
+        if (error.response.status === 401) {
+          ElMessage.error('数据采集失败，需要先登录')
+          return false
+        }
+        if (error.response.status === 500) {
+          ElMessage.error('数据采集失败，服务器错误')
+          return false
+        }
         ElMessage.error('数据采集失败')
         return false
       }

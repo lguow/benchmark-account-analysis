@@ -62,8 +62,10 @@ def add_account():
 def get_account(id):
     try:
         account = db.get_account(id)
+        app.logger.info(f"get_account: {account}")
         if not account:
             return jsonify({'success': False, 'error': '账号不存在'}), 404
+        
         return jsonify({'success': True, 'data': account})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -104,8 +106,15 @@ def get_account_contents(id):
 # 返回操作成功或错误信息
 def collect_account_data(id):
     try:
-        crawler.collect_account_data(id,app.logger)
-        return jsonify({'success': True})
+        result = crawler.collect_account_data(id,app.logger)
+        if result is None:
+             return jsonify({'success': True}), 200
+        if(result.get('code') == 401):
+            return jsonify({'success': False, 'error': result.get('msg','')}), 401
+        if(result.get('code') == 500):
+            return jsonify({'success': False, 'error': result.get('msg','')}), 500
+        if(result.get('code') == 200):
+            return jsonify({'success': True})
     except Exception as e:
         app.logger.error(f"Error in collect_account_data: {str(e)}")
         return jsonify({'success': False, 'error': str(e)}), 500

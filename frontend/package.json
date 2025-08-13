@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "对标账号数据分析系统前端",
+  "description": "对标账号数据AI采集分析系统前端",
   "engines": {
     "node": "^20.19.0 || >=22.12.0"
   },

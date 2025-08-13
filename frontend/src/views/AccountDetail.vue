@@ -189,6 +189,7 @@
         <el-button type="primary" @click="saveContent">保存</el-button>
       </template>
     </el-dialog>
+    <ToTop />
   </div>
 </template>
 
@@ -198,9 +199,13 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
 import { useAccountStore } from '../stores/account'
 import { formatDateTime, addWan } from '@/utils/index'
+import ToTop from '../components/toTop.vue'
 
 export default {
   name: 'AccountDetail',
+  components:{
+    ToTop
+  },
   props: {
     id: {
       type: [String, Number],
