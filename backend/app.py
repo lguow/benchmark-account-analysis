@@ -1,13 +1,14 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 from dotenv import load_dotenv
 from database import Database
 from crawler import Crawler
 from ai_analyzer import AIAnalyzer
+import os
 
 load_dotenv() # 加载环境变量
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='web', static_url_path='')
 CORS(app)
 
 db = Database() # 数据库实例
@@ -167,9 +168,13 @@ def batch_delete_content():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 
-
-
-
+# 处理前端路由，确保SPA应用正常工作
+@app.route('/', defaults={'path': ''})
+@app.route('/<path:path>')
+def serve_frontend(path):
+    if path and os.path.exists(os.path.join(app.static_folder, path)):
+        return send_from_directory(app.static_folder, path)
+    return send_from_directory(app.static_folder, 'index.html')
 
 
 if __name__ == '__main__':
